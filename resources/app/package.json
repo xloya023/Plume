@@ -1,3 +1,4 @@
+
 {
   "name": "plume",
   "productName": "Plume",
@@ -17,6 +18,13 @@
       "preload.js",
       "index.html"
     ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "xloya023",
+        "repo": "Plume"
+      }
+    ],
     "win": {
       "icon": "build/icon.ico",
       "target": "nsis"
@@ -24,6 +32,12 @@
     "mac": {
       "target": "dmg",
       "category": "public.app-category.productivity"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
     }
   },
   "devDependencies": {
