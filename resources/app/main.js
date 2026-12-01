@@ -1,3 +1,4 @@
+const { initializeUpdater } = require("./updater");
 const { app, BrowserWindow, ipcMain, Notification } = require('electron');
 const path = require('path'), fs = require('fs');
 let win, file, db;
