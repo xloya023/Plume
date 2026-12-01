@@ -1,107 +1,53 @@
+const { app, dialog } = require('electron');
+const { autoUpdater } = require('electron-updater');
 
-const { app, BrowserWindow, ipcMain } = require("electron");
-const { autoUpdater } = require("electron-updater");
+const CHECK_EVERY = 4 * 60 * 60 * 1000; // проверка каждые 4 часа
+let started = false, askedVersion = null;
 
-let mainWindow = null;
-let updateDownloaded = false;
+// getWindow — функция, возвращающая текущее главное окно (оно может быть закрыто/пересоздано)
+function initializeUpdater(getWindow) {
+  if (started || !app.isPackaged) return; // в режиме npm start обновления не проверяем
+  started = true;
 
-autoUpdater.autoDownload = true;
-autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.autoDownload = true;          // скачивать новую версию в фоне
+  autoUpdater.autoInstallOnAppQuit = true;  // если выбрано «Позже» — поставить при закрытии
+  autoUpdater.allowPrerelease = false;
 
-// Не передаём пользовательские заголовки сторонним серверам
-autoUpdater.crossOriginHeaders = () => [];
+  const win = () => {
+    const w = getWindow && getWindow();
+    return w && !w.isDestroyed() ? w : null;
+  };
 
-function sendUpdateStatus(status, data = {}) {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send("updater:status", {
-      status,
-      ...data
-    });
-  }
-}
-
-function initializeUpdater(window) {
-  mainWindow = window;
-
-  if (!app.isPackaged) {
-    console.log("Updater disabled in development mode");
-    return;
-  }
-
-  autoUpdater.on("checking-for-update", () => {
-    sendUpdateStatus("checking");
+  // Прогресс загрузки показываем на значке в панели задач / Dock
+  autoUpdater.on('download-progress', p => {
+    const w = win(); if (w) w.setProgressBar(p.percent / 100);
   });
 
-  autoUpdater.on("update-available", (info) => {
-    sendUpdateStatus("available", {
-      version: info.version
-    });
-  });
+  autoUpdater.on('update-downloaded', info => {
+    const w = win(); if (w) w.setProgressBar(-1);
+    if (askedVersion === info.version) return; // не спрашивать одно и то же дважды
+    askedVersion = info.version;
 
-  autoUpdater.on("update-not-available", (info) => {
-    sendUpdateStatus("not-available", {
-      version: info.version
-    });
-  });
-
-  autoUpdater.on("download-progress", (progress) => {
-    sendUpdateStatus("downloading", {
-      percent: Math.round(progress.percent),
-      transferred: progress.transferred,
-      total: progress.total,
-      bytesPerSecond: progress.bytesPerSecond
-    });
-  });
-
-  autoUpdater.on("update-downloaded", (info) => {
-    updateDownloaded = true;
-
-    sendUpdateStatus("downloaded", {
-      version: info.version
-    });
-  });
-
-  autoUpdater.on("error", (error) => {
-    console.error("Updater error:", error);
-
-    sendUpdateStatus("error", {
-      message: error.message
-    });
-  });
-
-  // Проверяем наличие новой версии
-  autoUpdater.checkForUpdates().catch((error) => {
-    console.error("Update check failed:", error);
-  });
-}
-
-// Проверка обновлений по запросу интерфейса
-ipcMain.handle("updater:check", async () => {
-  if (!app.isPackaged) {
-    return { status: "development" };
-  }
-
-  try {
-    await autoUpdater.checkForUpdates();
-    return { status: "checking" };
-  } catch (error) {
-    return {
-      status: "error",
-      message: error.message
+    const opts = {
+      type: 'info',
+      buttons: ['Перезапустить сейчас', 'Позже'],
+      defaultId: 0, cancelId: 1,
+      title: 'Обновление Plume',
+      message: `Доступна новая версия ${info.version}`,
+      detail: 'Обновление скачано. Если выберете «Позже», оно установится при закрытии приложения.'
     };
-  }
-});
+    (w ? dialog.showMessageBox(w, opts) : dialog.showMessageBox(opts))
+      .then(r => { if (r.response === 0) autoUpdater.quitAndInstall(true, true); });
+  });
 
-// Установка загруженного обновления
-ipcMain.handle("updater:install", () => {
-  if (updateDownloaded) {
-    autoUpdater.quitAndInstall(false, true);
-    return true;
-  }
+  autoUpdater.on('error', err => {
+    const w = win(); if (w) w.setProgressBar(-1);
+    console.error('[updater]', err ? err.message : 'unknown error');
+  });
 
-  return false;
-});
+  const check = () => autoUpdater.checkForUpdates().catch(e => console.error('[updater] check failed:', e.message));
+  setTimeout(check, 10000); // первая проверка через 10 секунд, чтобы не тормозить запуск
+  setInterval(check, CHECK_EVERY);
+}
 
-module.exports = {
-  initializeUpdater
-};
+module.exports = { initializeUpdater };
