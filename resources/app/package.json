@@ -16,13 +16,15 @@
     "files": [
       "main.js",
       "preload.js",
+      "updater.js",
       "index.html"
     ],
     "publish": [
       {
         "provider": "github",
         "owner": "xloya023",
-        "repo": "Plume"
+        "repo": "Plume",
+        "releaseType": "release"
       }
     ],
     "win": {
@@ -30,9 +32,13 @@
       "target": "nsis"
     },
     "mac": {
-      "target": "dmg",
-      "category": "public.app-category.productivity"
+     "category": "public.app-category.productivity",
+     "target": [
+    { "target": "dmg", "arch": ["x64", "arm64"] },
+    { "target": "zip", "arch": ["x64", "arm64"] }
+  ]
     },
+    
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
