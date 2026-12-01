@@ -189,7 +189,7 @@ document.addEventListener('change',e=>{const t=e.target;
  else if(t.dataset.cc){cs()[t.dataset.cc]=t.value;commit()}
  else if(t.dataset.sc){D.settings.subjects[t.dataset.sc].color=t.value;commit()}
  else if(t.id==='sort'){S.sort=t.value;$('#list').innerHTML=lst()}});
-document.addEventListener('input',e=>{if(e.target.dataset.cc){cs()[e.target.dataset.cc]=e.target.value;applyColors()}
+document.addEventListener('input',e=>{if(e.target.dataset.cc){cs()[e.target.dataset.cc]=e.target.value;applyColors()}if(e.target.id==='q'){S.q=e.target.value;$('#list').innerHTML=lst()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('on')});
 document.addEventListener('dragstart',e=>{const c=e.target.closest('.task');if(c)e.dataTransfer.setData('t',c.dataset.id)});
 document.addEventListener('dragover',e=>{if(e.target.closest('.d'))e.preventDefault()});
