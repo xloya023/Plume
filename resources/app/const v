@@ -75,12 +75,22 @@ label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
 .ck{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:14px}.ck input{width:auto}
 .sub{display:flex;gap:10px;align-items:center;margin-bottom:8px}.sub span{flex:1}.sub input[type=color]{width:36px;height:30px;padding:0;border:0;background:none}
 .empty{text-align:center;padding:40px}
+aside,header{-webkit-app-region:drag}
+aside button,header button,header input,header select{-webkit-app-region:no-drag}
+header{padding-right:150px}
+.mac aside{padding-top:44px}.mac header{padding-right:32px}
+#drag{position:fixed;top:0;left:0;right:150px;height:20px}
+.wc{display:none;position:fixed;top:0;right:0;height:32px}
+.wc button{width:46px;height:32px;color:var(--mu)}
+.wc button:hover{background:var(--soft)}#wclose:hover{background:#e5586e;color:#fff}
 </style></head>
 <body>
 <aside><div class="brand">Plume</div><nav class="nav">
 <button data-nav="diary">Дневник</button><button data-nav="all">Все задания</button>
 <button data-nav="stats">Статистика</button><button data-nav="set">Настройки</button></nav></aside>
 <section class="wrap"><header><h1 id="h"></h1><button class="btn" data-act="add">+ Добавить задание</button></header><main id="main"></main></section>
+<div id="drag"></div>
+<div class="wc" id="wc"><button id="wmin">—</button><button id="wmax">▢</button><button id="wclose">✕</button></div>
 <div id="modal"></div>
 <script>
 const PR=['Низкий','Средний','Высокий'],ST={all:'Все',up:'Предстоящие',done:'Выполненные',over:'Просроченные',doing:'В процессе'},
@@ -88,7 +98,7 @@ MONTHS=['Январь','Февраль','Март','Апрель','Май','Ию
 TT={diary:'Дневник',all:'Все задания',stats:'Статистика',set:'Настройки'};
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,fmt=s=>s.split('-').reverse().slice(0,2).join('.');
-const DEF={tasks:[],settings:{theme:'light',notify:true,autostart:false,subjects:[{name:'Математика',color:'#7c5cf0'},{name:'Русский язык',color:'#e5586e'},{name:'Физика',color:'#2a9fd6'},{name:'История',color:'#d49a1c'},{name:'Английский',color:'#3fb27f'}]}};
+const DEF={tasks:[],settings:{theme:'light',notify:true,autostart:false,colors:{light:{},dark:{}},subjects:[{name:'Математика',color:'#7c5cf0'},{name:'Русский язык',color:'#e5586e'},{name:'Физика',color:'#2a9fd6'},{name:'История',color:'#d49a1c'},{name:'Английский',color:'#3fb27f'}]}};
 const store=window.api||{get:async()=>JSON.parse(localStorage.d||'null'),set:async d=>{localStorage.d=JSON.stringify(d)},onChange(){}};
 let D,S={v:'diary',date:ymd(new Date()),m:new Date(),f:'all',q:'',sort:'date',edit:null};
 const subj=n=>D.settings.subjects.find(s=>s.name===n)||{color:'#8a85a3'};
@@ -125,6 +135,7 @@ function stats(){const T=D.tasks,done=T.filter(t=>t.status==='done').length,over
  <div class="card"><h3>По предметам</h3>${rows||'<p class="mu">Добавьте предметы в настройках</p>'}</div></div>`}
 
 function sets(){const s=D.settings;return `<div class="card set"><h3>Оформление</h3><label>Тема</label><select data-set="theme"><option value="light">Светлая</option><option value="dark" ${s.theme==='dark'?'selected':''}>Тёмная</option></select>
+<h3>Цвета (${s.theme==='dark'?'тёмная':'светлая'} тема)</h3>${[['ac','Акцентный цвет'],['bg','Фон'],['card','Панели и карточки'],['tx','Текст']].map(([k,l])=>`<div class="sub"><input type="color" data-cc="${k}" value="${cv(k)}"><span>${l}</span></div>`).join('')}<button class="btn g" data-act="rc">Сбросить цвета</button>
 <h3>Уведомления</h3><label class="ck"><input type="checkbox" data-set="notify" ${s.notify?'checked':''}> Показывать напоминания</label>
 <h3>Запуск</h3><label class="ck"><input type="checkbox" data-set="autostart" ${s.autostart?'checked':''}> Запускать вместе с системой</label>
 <h3>Предметы</h3>${s.subjects.map((x,i)=>`<div class="sub"><input type="color" data-sc="${i}" value="${x.color}"><span>${esc(x.name)}</span><button data-act="rs" data-i="${i}">✕</button></div>`).join('')}
@@ -145,8 +156,15 @@ function saveForm(){const v=i=>$('#f_'+i).value;if(!v('title').trim()||!v('date'
  if(S.edit)Object.assign(D.tasks.find(t=>t.id===S.edit),o);else D.tasks.push({id:Date.now().toString(36),...o});
  $('#modal').classList.remove('on');commit()}
 
+const cs=()=>{const s=D.settings;s.colors=s.colors||{light:{},dark:{}};return s.colors[s.theme]=s.colors[s.theme]||{}};
+const cv=k=>cs()[k]||getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim();
+function applyColors(){const r=document.documentElement.style,c=cs();
+ ['ac','bg','card','tx','soft','ac2'].forEach(k=>r.removeProperty('--'+k));
+ ['ac','bg','card','tx'].forEach(k=>c[k]&&r.setProperty('--'+k,c[k]));
+ if(c.ac||c.card)r.setProperty('--soft','color-mix(in srgb,var(--ac) 9%,var(--card))');
+ if(c.ac)r.setProperty('--ac2','color-mix(in srgb,var(--ac) 22%,var(--card))')}
 const V={diary,all,stats,set:sets};
-function render(){document.documentElement.dataset.theme=D.settings.theme;
+function render(){document.documentElement.dataset.theme=D.settings.theme;applyColors();
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.nav===S.v));
  $('#h').textContent=TT[S.v];$('#main').innerHTML=V[S.v]()}
 async function commit(){await store.set(D);render()}
@@ -164,16 +182,26 @@ document.addEventListener('click',e=>{if(e.target.id==='modal')return $('#modal'
   case'nm':S.m=new Date(S.m.getFullYear(),S.m.getMonth()+1,1);render();break;
   case'close':$('#modal').classList.remove('on');break;case'save':saveForm();break;
   case'as':{const n=$('#ns').value.trim();if(n){D.settings.subjects.push({name:n,color:'#7c5cf0'});commit()}break}
+  case'rc':D.settings.colors={light:{},dark:{}};commit();break;
   case'rs':D.settings.subjects.splice(+d.i,1);commit()}});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.set){D.settings[t.dataset.set]=t.type==='checkbox'?t.checked:t.value;commit()}
+ else if(t.dataset.cc){cs()[t.dataset.cc]=t.value;commit()}
  else if(t.dataset.sc){D.settings.subjects[t.dataset.sc].color=t.value;commit()}
  else if(t.id==='sort'){S.sort=t.value;$('#list').innerHTML=lst()}});
-document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;$('#list').innerHTML=lst()}});
+document.addEventListener('input',e=>{if(e.target.dataset.cc){cs()[e.target.dataset.cc]=e.target.value;applyColors()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('on')});
 document.addEventListener('dragstart',e=>{const c=e.target.closest('.task');if(c)e.dataTransfer.setData('t',c.dataset.id)});
 document.addEventListener('dragover',e=>{if(e.target.closest('.d'))e.preventDefault()});
 document.addEventListener('drop',e=>{const c=e.target.closest('.d'),t=D.tasks.find(x=>x.id===e.dataTransfer.getData('t'));if(c&&t){t.date=c.dataset.day;t.notified=false;commit()}});
 
 (async()=>{D=await store.get()||structuredClone(DEF);store.onChange(async()=>{D=await store.get();render()});render()})();
+document.body.classList.toggle('mac',/Mac/.test(navigator.platform));
+if(typeof Neutralino!=='undefined'){ // только лёгкая версия: свои кнопки окна
+ $('#wc').style.display='flex';
+ $('#wmin').onclick=()=>Neutralino.window.minimize();
+ $('#wmax').onclick=async()=>(await Neutralino.window.isMaximized())?Neutralino.window.unmaximize():Neutralino.window.maximize();
+ $('#wclose').onclick=()=>Neutralino.app.exit();
+ Neutralino.window.setDraggableRegion('drag');
+}
 </script></body></html>
