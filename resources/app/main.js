@@ -52,6 +52,7 @@ app.whenReady().then(() => {
   ipcMain.handle('db:get', () => db);
   ipcMain.handle('db:set', (e, d) => { db = d; save(); login(); return true; });
   createWindow(); check(); setInterval(check, 15000);
+  initializeUpdater(() => win);
   app.on('activate', showWindow);
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
