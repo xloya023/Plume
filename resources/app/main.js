@@ -11,7 +11,9 @@ const save = () => fs.writeFileSync(file, JSON.stringify(db, null, 2));
 const login = () => app.setLoginItemSettings({ openAtLogin: !!db.settings.autostart });
 
 function createWindow() {
-  win = new BrowserWindow({ width: 1200, height: 780, minWidth: 880, minHeight: 600, title: 'Plume',
+  win = new BrowserWindow({ width: 1200, height: 780, minWidth: 880, minHeight: 600, title: 'Plume', titleBarStyle: 'hidden',
+titleBarOverlay: { color: 'rgba(0,0,0,0)', symbolColor: '#8a85a3', height: 32 },
+trafficLightPosition: { x: 16, y: 14 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false } });
   if (process.platform !== 'darwin') win.removeMenu();
   win.loadFile('index.html');
@@ -37,7 +39,7 @@ function check() {
     if (t.status === 'done' || !t.remind || t.notified) continue;
     const due = new Date(t.date + 'T' + (t.time || '23:59')).getTime();
     if (now >= due - t.remind * 60000 && now < due) {
-      const n = new Notification({ title: '⏰ ' + t.title, body: `${t.subject || 'Без предмета'} · сдача в ${t.time || '23:59'}` });
+      const n = new Notification({ title: '' + t.title, body: `${t.subject || 'Без предмета'} · сдача в ${t.time || '23:59'}` });
       n.on('click', showWindow); n.show();
       t.notified = true; changed = true;
     }
