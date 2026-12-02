@@ -2,7 +2,7 @@
 {
   "name": "plume",
   "productName": "Plume",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Личный дневник-планировщик учебных дел",
   "main": "main.js",
   "scripts": {
