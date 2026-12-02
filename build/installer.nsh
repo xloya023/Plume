@@ -1,4 +1,4 @@
-\xef\xbb\xbf!macro customInstall
+!macro customInstall
   ${ifNot} ${isUpdated}
     MessageBox MB_YESNO|MB_ICONQUESTION "Создать ярлык Plume на рабочем столе?" /SD IDNO IDNO plume_skip_shortcut
     CreateShortCut "$DESKTOP\Plume.lnk" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
