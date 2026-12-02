@@ -1,0 +1,58 @@
+
+{
+  "name": "plume",
+  "productName": "Plume",
+  "version": "1.0.1",
+  "description": "Личный дневник-планировщик учебных дел",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "release": "electron-builder --publish always",
+    "build:win": "electron-builder --win",
+    "build:mac": "electron-builder --mac"
+  },
+  "build": {
+    "appId": "com.plume.planner",
+    "productName": "Plume",
+    "files": [
+      "main.js",
+      "preload.js",
+      "updater.js",
+      "index.html"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "xloya023",
+        "repo": "Plume",
+        "releaseType": "release"
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": "nsis"
+    },
+    "mac": {
+     "category": "public.app-category.productivity",
+     "target": [
+    { "target": "dmg", "arch": ["x64", "arm64"] },
+    { "target": "zip", "arch": ["x64", "arm64"] }
+  ]
+    },
+    
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": false,
+      "createStartMenuShortcut": true,
+      "include": "build/installer.nsh"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}
