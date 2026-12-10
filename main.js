@@ -10,15 +10,41 @@ const load = () => { try { db = JSON.parse(fs.readFileSync(file, 'utf8')); } cat
 const save = () => fs.writeFileSync(file, JSON.stringify(db, null, 2));
 const login = () => app.setLoginItemSettings({ openAtLogin: !!db.settings.autostart });
 
+
 function createWindow() {
-  win = new BrowserWindow({ width: 1200, height: 780, minWidth: 880, minHeight: 600, title: 'Plume', titleBarStyle: 'hidden',
-titleBarOverlay: { color: 'rgba(0,0,0,0)', symbolColor: '#8a85a3', height: 32 },
-trafficLightPosition: { x: 16, y: 14 },
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false } });
-  if (process.platform !== 'darwin') win.removeMenu();
-  win.loadFile('index.html');
-  win.on('closed', () => { win = null; });
+  win = new BrowserWindow({
+    width: 1200,
+    height: 780,
+    minWidth: 880,
+    minHeight: 600,
+    title: 'Plume',
+
+    ...(process.platform === 'darwin'
+      ? {
+          titleBarStyle: 'hidden',
+          trafficLightPosition: { x: 16, y: 14 }
+        }
+      : {}),
+
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+
+  if (process.platform !== 'darwin') {
+    win.removeMenu();
+  }
+
+  win.loadFile(path.join(__dirname, 'index.html'));
+
+  win.on('closed', () => {
+    win = null;
+  });
 }
+
 const showWindow = () => { if (!win) createWindow(); win.show(); win.focus(); };
 
 const isToday = (day) => {
