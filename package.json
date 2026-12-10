@@ -37,6 +37,7 @@
       "target": "nsis"
     },
     "mac": {
+     "icon": "build/icon.icns",
      "category": "public.app-category.productivity",
      "target": [
     { "target": "dmg", "arch": ["x64", "arm64"] },
