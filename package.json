@@ -19,6 +19,7 @@
       "preload.js",
       "updater.js",
       "index.html"
+      "jsfront.js"
     ],
     "publish": [
       {
