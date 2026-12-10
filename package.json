@@ -10,10 +10,13 @@
     "release": "electron-builder --publish always",
     "build:win": "electron-builder --win",
     "build:mac": "electron-builder --mac"
+    "build:mac:arm64": "electron-builder --mac dmg --arm64",
+    "build:mac:x64": "electron-builder --mac dmg --x64"
   },
   "build": {
     "appId": "com.plume.planner",
     "productName": "Plume",
+    "asar": true;
     "files": [
       "main.js",
       "preload.js",
@@ -39,6 +42,10 @@
     { "target": "dmg", "arch": ["x64", "arm64"] },
     { "target": "zip", "arch": ["x64", "arm64"] }
   ]
+    },
+
+    "dmg": {
+      "sign": false
     },
     
     "nsis": {
